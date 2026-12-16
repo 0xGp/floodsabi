@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { STRINGS, alertMessage } from '../lib/i18n.js';
+
+const place = { name: 'Lokoja' };
+const severe = { level: 'severe', startDay: { date: '2026-09-18' }, peakDay: { date: '2026-09-20' } };
+
+test('every language has every text', () => {
+  for (const lang of ['pcm', 'ha']) {
+    for (const [key, value] of Object.entries(STRINGS.en)) {
+      assert.ok(STRINGS[lang][key], `${lang}.${key}`);
+      if (Array.isArray(value)) assert.equal(STRINGS[lang][key].length, value.length, `${lang}.${key}`);
+    }
+  }
+});
+
+test('warning names the place, the dates and 112', () => {
+  const m = alertMessage({ place, result: severe, lang: 'en' });
+  for (const part of ['FLOOD', 'Lokoja', 'Severe', 'Fri 18 Sep', 'Sun 20 Sep', '112']) assert.ok(m.includes(part), part);
+});
+
+test('replay messages start with a practice label', () => {
+  for (const lang of Object.keys(STRINGS)) {
+    const m = alertMessage({ place, result: severe, lang, practice: true });
+    assert.ok(m.startsWith(STRINGS[lang].sPractice));
+    assert.ok(m.includes('2026'));
+  }
+});
+
+test('a low risk message does not shout FLOOD', () => {
+  assert.ok(!alertMessage({ place, result: { level: 'low', startDay: null }, lang: 'en' }).includes('FLOOD'));
+});

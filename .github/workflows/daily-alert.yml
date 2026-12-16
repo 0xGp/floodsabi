@@ -1,0 +1,23 @@
+name: Daily flood check
+# Off until you add a repository variable ALERTS_ON = yes (see README).
+on:
+  schedule:
+    - cron: '17 5 * * *' # 6:17am in Nigeria
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: vars.ALERTS_ON == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

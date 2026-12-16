@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assessHeat, heatLevel } from '../lib/heat.js';
+import { ensoPhase, parseOni, seasonMonths } from '../lib/climate.js';
+import { STRINGS } from '../lib/i18n.js';
+
+const days = (feels) => feels.map((f, i) => ({ date: `2026-03-${String(i + 1).padStart(2, '0')}`, feels: f, tmax: f === null ? null : f - 3 }));
+
+test('heat levels follow the feels-like limits, including exact values', () => {
+  assert.equal(heatLevel(31.9), 0);
+  assert.equal(heatLevel(32), 1);
+  assert.equal(heatLevel(41), 2);
+  assert.equal(heatLevel(54), 3);
+  assert.equal(heatLevel(null), null);
+});
+
+test('the hottest day decides the heat level', () => {
+  const r = assessHeat(days([30, 31, 42, 35, 30, 30, 30]));
+  assert.equal(r.level, 'heatDanger');
+  assert.equal(r.peakDay.date, '2026-03-03');
+});
+
+test('missing heat data is never shown as normal', () => {
+  assert.equal(assessHeat(days([25, null, null, null, null, null, null])).level, 'heatUnknown');
+  assert.equal(assessHeat([]).level, 'heatUnknown');
+  assert.equal(assessHeat(days([25, 25, 25, null, null, null, null])).level, 'heatOk');
+});
+
+test('only the next 7 days from today count', () => {
+  const r = assessHeat(days([60, 30, 30, 30, 30, 30, 30, 30, 60]), { today: '2026-03-02' });
+  assert.equal(r.days.length, 7);
+  assert.equal(r.level, 'heatOk');
+});
+
+test('NOAA index file is read and the newest row is used', () => {
+  const text = ' SEAS  YR   TOTAL   ANOM\n  JAS 2026  29.12   2.16\n  ASO 2026  29.28   2.51\n  SON 2026  29.44   2.73\n';
+  assert.deepEqual(parseOni(text), { season: 'SON', year: 2026, anomaly: 2.73 });
+  assert.throws(() => parseOni('<html>error</html>'));
+});
+
+test('El Niño and La Niña follow NOAA limits', () => {
+  assert.equal(ensoPhase(0.49), 'neutral');
+  assert.equal(ensoPhase(0.5), 'elnino');
+  assert.equal(ensoPhase(1.5), 'elninoStrong');
+  assert.equal(ensoPhase(-0.5), 'lanina');
+  assert.equal(ensoPhase(-2), 'laninaStrong');
+  assert.equal(ensoPhase(undefined), null);
+  assert.deepEqual(seasonMonths('SON'), [8, 10]);
+  assert.deepEqual(seasonMonths('DJF'), [11, 1]);
+});
+
+test('every heat and El Niño word exists in all three languages', () => {
+  const keys = ['heatTitle', 'heatOk', 'heatCaution', 'heatDanger', 'heatExtreme', 'heatUnknown',
+    'heatOkText', 'heatCautionText', 'heatDangerText', 'heatExtremeText', 'heatUnknownText',
+    'heatList', 'heatNote', 'heatSafe', 'elnino', 'elninoStrong', 'lanina', 'laninaStrong', 'neutral',
+    'elninoText', 'laninaText', 'neutralText', 'ensoNote'];
+  for (const lang of ['en', 'pcm', 'ha']) {
+    for (const k of keys) assert.ok(STRINGS[lang][k], `${lang} is missing ${k}`);
+  }
+  assert.notEqual(STRINGS.ha.heatTitle, STRINGS.en.heatTitle);
+});

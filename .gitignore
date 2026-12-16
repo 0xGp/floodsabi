@@ -1,0 +1,10 @@
+node_modules
+.next
+.vercel
+.data
+.env*
+.DS_Store
+next-env.d.ts
+test-results.txt
+CLAUDE.md
+.claude/
