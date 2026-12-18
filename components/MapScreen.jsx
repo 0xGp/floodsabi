@@ -9,13 +9,20 @@ import { readyBaseline } from '@/lib/records';
 import { LEVELS, assess, distanceKm, todayInNigeria } from '@/lib/risk';
 import { formatDay } from '@/lib/i18n';
 import { store } from '@/lib/store';
-import { heatColor, heatNear } from '@/lib/heat';
+import { ADVICE, heatColor, heatNear } from '@/lib/heat';
 import { Busy, Foot, LevelTag, ago, errorKey, useApp } from './ui';
 import useHeatMap from './useHeatMap';
 
 const SOURCES = [
   ['srcRiver', 'Open-Meteo Flood API (GloFAS)', 'https://open-meteo.com/en/docs/flood-api'],
   ['srcRain', 'Open-Meteo Forecast API', 'https://open-meteo.com/en/docs'],
+  ['srcPlace', 'Open-Meteo Geocoding API', 'https://open-meteo.com/en/docs/geocoding-api'],
+  ['srcMap', 'Natural Earth', 'https://www.naturalearthdata.com'],
+  ['srcTowns', 'GeoNames', 'https://www.geonames.org'],
+];
+const HEAT_SOURCES = [
+  ['srcHeat', 'Open-Meteo Forecast API', 'https://open-meteo.com/en/docs'],
+  ['srcEnso', 'NOAA Oceanic Niño Index', 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt'],
   ['srcPlace', 'Open-Meteo Geocoding API', 'https://open-meteo.com/en/docs/geocoding-api'],
   ['srcMap', 'Natural Earth', 'https://www.naturalearthdata.com'],
   ['srcTowns', 'GeoNames', 'https://www.geonames.org'],
@@ -75,11 +82,13 @@ export default function MapScreen() {
   }, [loaded, mapFocus]);
 
   const today = todayInNigeria();
-  const heatPoints = useMemo(() => (heatMap.data?.points ?? []).map(([lat, lon, feels]) => {
-    const peak = Math.max(...feels.filter((v, i) => typeof v === 'number' && heatMap.data.dates[i] >= today).slice(0, 7));
-    return { lat, lon, feels: peak, color: heatColor(peak) };
-  }).filter((p) => p.color).sort((a, b) => a.feels - b.feels), [heatMap.data, today]);
   const heatFor = useCallback((p) => heatNear(heatMap.data, p, { today }), [heatMap.data, today]);
+  // Only the chosen place gets a heat wave on the map, in its own heat colour.
+  const wave = useMemo(() => {
+    const where = chosen.place ? list.find((p) => p.id === chosen.place) : chosen.spot;
+    const h = layer === 'heat' && where ? heatFor(where) : null;
+    return h?.peakDay ? { lat: where.lat, lon: where.lon, color: heatColor(h.peakDay.feels) } : null;
+  }, [chosen, list, layer, heatFor]);
 
   const markers = useMemo(() => {
     if (layer === 'heat') {
@@ -101,8 +110,8 @@ export default function MapScreen() {
   }, [levels, list, mode, reports.list, layer, heatFor]);
 
   useEffect(() => {
-    map.current?.update({ markers, heat: layer === 'heat' ? heatPoints : [], state, spot: chosen.spot ?? null, selected: chosen.report ? `report:${chosen.report}` : chosen.place });
-  }, [markers, heatPoints, layer, state, chosen, loaded, mapFocus]);
+    map.current?.update({ markers, heat: wave, state, spot: chosen.spot ?? null, selected: chosen.report ? `report:${chosen.report}` : chosen.place });
+  }, [markers, wave, state, chosen, loaded, mapFocus]);
 
   if (!loaded) {
     return error ? (
@@ -168,9 +177,9 @@ export default function MapScreen() {
         <button className="btn" onClick={openPicker}>{t('search')}</button>
       </section>
       <section>
-        <h2>{state || t('allPlaces')}</h2>
+        <h2>{state || t(layer === 'heat' ? 'hottestPlaces' : 'allPlaces')}</h2>
         <ul className="week places">
-          {[...known, ...extra].map((p) => (
+          {(layer === 'heat' ? hottestFirst([...known, ...extra], heatFor) : [...known, ...extra]).map((p) => (
             <li key={p.id}><button onClick={() => show(p, extra.includes(p))}><span>{p.name}<small>{p.state}</small></span>{tag(p)}</button></li>
           ))}
         </ul>
@@ -178,7 +187,7 @@ export default function MapScreen() {
       <section>
         <h2>{t('sources')}</h2>
         <dl className="facts">
-          {SOURCES.map(([k, name, url]) => <div key={k}><dt>{t(k)}</dt><dd><a href={url} target="_blank" rel="noopener">{name}</a></dd></div>)}
+          {(layer === 'heat' ? HEAT_SOURCES : SOURCES).map(([k, name, url]) => <div key={k}><dt>{t(k)}</dt><dd><a href={url} target="_blank" rel="noopener">{name}</a></dd></div>)}
         </dl>
       </section>
       <Foot />
@@ -195,13 +204,17 @@ function Card({ chosen: c, list: all, tag: tagFor, past, heatFor }) {
     const where = town ?? spot;
     const h = heatFor(where);
     return (
-      <div className="card">
-        <div>
-          <strong>{where.name}</strong><div className="muted">{where.state}</div>
-          <HeatTag heat={h} />
-          {h?.peakDay && <div className="muted">{t('heatPeak')} {deg(h.peakDay.feels)} {t('heatOn')} {formatDay(h.peakDay.date, lang)}</div>}
+      <div className="heatcard">
+        <div className="card">
+          <div>
+            <strong>{where.name}</strong><div className="muted">{where.state}</div>
+            <HeatTag heat={h} />
+            {h?.peakDay && <div className="muted">{t('heatPeak')} {deg(h.peakDay.feels)} {t('heatOn')} {formatDay(h.peakDay.date, lang)}</div>}
+          </div>
+          <button className="btn small" onClick={() => choose(where)}>{t(town ? 'open' : 'checkSpot')}</button>
         </div>
-        <button className="btn main small" onClick={() => choose(where)}>{t('heatTips')}</button>
+        <h3>{t('heatTips')}</h3>
+        <ul className="todo">{t(ADVICE[h?.level ?? 'heatUnknown']).map((x) => <li key={x}>{x}</li>)}</ul>
       </div>
     );
   }
@@ -264,4 +277,10 @@ function HeatKey({ heatMap, climate }) {
       )}
     </div>
   );
+}
+
+// Hottest first; places without heat data go last.
+function hottestFirst(places, heatFor) {
+  const feels = (p) => heatFor(p)?.peakDay?.feels ?? -99;
+  return [...places].sort((a, b) => feels(b) - feels(a));
 }

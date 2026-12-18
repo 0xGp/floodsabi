@@ -14,7 +14,7 @@ Flood forecasts exist, but mostly on dashboards that need data, a smartphone and
 - **Risk:** Low, Watch, Warning or Severe for the next 7 days, drawn as a river gauge.
 - **Report a flood from anywhere:** type any town or village, even one that is not on the map. Everyone using the app sees it. With no network, the report waits on the phone and is sent later.
 - **Map:** a globe that turns to Nigeria, with forecasts for riverside communities and blue drops for resident reports.
-- **Heat map:** switch the Map from Flood to Heat to see heat across Nigeria. Red shows where severe heat is forecast. Tap any place for its heat level, the El Niño status and what to do. It still opens offline with the last saved copy.
+- **Heat map:** switch the Map from Flood to Heat. Every town shows its heat level and "feels like" temperature. Tap a place to see a heat wave around it in its heat colour (red only for severe heat) and what to do. The advice grows stronger with each level: Normal, Caution, Danger, Extreme. It still opens offline with the last saved copy.
 - **Five languages:** English, Pidgin, Hausa, Yoruba and Igbo, including the report form.
 - **Heat:** the hottest "feels like" temperature in the next 7 days, a heat level and what to do, plus whether El Niño or La Niña is happening now.
 - **Safety:** what to do in floods and very hot weather, and one-tap calls to 112 and NEMA.

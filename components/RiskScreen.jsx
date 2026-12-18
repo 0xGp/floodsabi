@@ -3,6 +3,7 @@
 import { STRINGS, formatDay, textFor } from '@/lib/i18n';
 import { LEVELS, distanceKm, todayInNigeria } from '@/lib/risk';
 import { seasonMonths } from '@/lib/climate';
+import { ADVICE } from '@/lib/heat';
 import Gauge from './Gauge';
 import { Busy, Foot, LevelTag, WhereScreen, ago, errorKey, useApp } from './ui';
 
@@ -169,12 +170,8 @@ function HeatCard() {
         )}
         <p>{t(`${level}Text`)}</p>
       </div>
-      {heat.index > 0 && (
-        <>
-          <h3>{t('heatTips')}</h3>
-          <ul className="todo">{t('heatList').map((x) => <li key={x}>{x}</li>)}</ul>
-        </>
-      )}
+      <h3>{t('heatTips')}</h3>
+      <ul className="todo">{t(ADVICE[level]).map((x) => <li key={x}>{x}</li>)}</ul>
       {climate?.phase && (
         <dl className="facts">
           <div><dt>{t('ensoTitle')}</dt><dd>{t(climate.phase)}</dd></div>

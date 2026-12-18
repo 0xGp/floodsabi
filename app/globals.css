@@ -131,3 +131,4 @@ dialog::backdrop { background: rgb(6 24 27 / .65); }
 .heatticks { position: relative; height: 1.1em; font-size: .8rem; color: var(--soft); font-variant-numeric: tabular-nums; }
 .heatticks span { position: absolute; transform: translateX(-50%); } .heatticks span:nth-child(1) { left: 0; transform: none; } .heatticks span:nth-child(2) { left: 26.7%; } .heatticks span:nth-child(3) { left: 56.7%; } .heatticks span:nth-child(4) { right: 0; transform: none; }
 .heatlabels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: .8rem; font-weight: 700; } .heatlabels span:last-child { text-align: right; }
+.heatcard { display: grid; gap: 10px; background: var(--sheet); border-radius: 12px; padding-bottom: 14px; } .heatcard .card { background: none; } .heatcard h3, .heatcard .todo { margin: 0 14px; }

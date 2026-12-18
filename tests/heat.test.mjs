@@ -85,3 +85,14 @@ test('every heat map point is inside or at the edge of Nigeria', async () => {
   assert.ok(HEAT_GRID.length > 60);
   for (const [lat, lon] of HEAT_GRID) assert.ok(lat > 4 && lat < 14.2 && lon > 2.5 && lon < 15, `${lat},${lon}`);
 });
+
+test('every heat level has its own advice list in all five languages, stronger as heat rises', async () => {
+  const { ADVICE, HEAT_LEVELS } = await import('../lib/heat.js');
+  const { STRINGS } = await import('../lib/i18n.js');
+  for (const [code, s] of Object.entries(STRINGS)) {
+    const sizes = HEAT_LEVELS.map((l) => s[ADVICE[l]]?.length ?? 0);
+    assert.ok(sizes.every((n) => n > 0), `${code} missing advice`);
+    assert.deepEqual([...sizes].sort((a, b) => a - b), sizes, `${code} advice should grow with heat`);
+    assert.ok(s[ADVICE.heatDanger].some((x) => x.includes('112')), `${code} danger advice must give 112`);
+  }
+});
