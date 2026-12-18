@@ -1,5 +1,5 @@
 // Keeps the app itself working offline. Forecasts and reports are saved by the app.
-const VERSION = 'floodsabi-next-v5';
+const VERSION = 'floodsabi-next-v6';
 const FILES = ['/', '/manifest.webmanifest', '/data/map.json', '/data/towns.json', '/data/baselines.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

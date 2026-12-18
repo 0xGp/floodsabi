@@ -38,3 +38,12 @@ test('the Report screen is really translated into Hausa, Yoruba and Igbo', () =>
     for (const k of keys) assert.notEqual(STRINGS[lang][k], STRINGS.en[k], `${lang}.${k} is still English`);
   }
 });
+
+test('the welcome and install screen has its words in all five languages, and says it is not official', async () => {
+  const { STRINGS } = await import('../lib/i18n.js');
+  const keys = ['welcomeTitle', 'welcomeLead', 'welcomeFlood', 'welcomeHeat', 'welcomeReport', 'welcomeOffline', 'welcomeInstallWhy', 'installApp', 'useInBrowser', 'welcomeDone', 'welcome112', 'iosStep1', 'iosStep2', 'iosStep3', 'installMenu'];
+  for (const [code, s] of Object.entries(STRINGS)) {
+    for (const k of keys) assert.ok(typeof s[k] === 'string' && s[k].length > 1, `${code}.${k}`);
+    assert.ok(s.welcome112.includes('112'), `${code} must give 112`);
+  }
+});

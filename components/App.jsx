@@ -15,6 +15,7 @@ import RiskScreen from './RiskScreen';
 import MapScreen from './MapScreen';
 import ReportScreen from './ReportScreen';
 import SafetyScreen from './SafetyScreen';
+import Welcome, { shouldWelcome } from './Welcome';
 
 const TABS = [
   ['now', 'tabNow', RiskScreen, 'M3 17c3-3 6 3 9 0s6 3 9 0M3 21c3-3 6 3 9 0s6 3 9 0M12 3v9M8 6h4M8 9h4'],
@@ -28,10 +29,13 @@ export default function App() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return ready ? <Main /> : (
-    <>
-      <header className="top"><span className="brand">FloodSabi</span></header>
-      <main><Busy title="Opening FloodSabi…" text="In an emergency, call 112." /></main>
-    </>
+    <div className="splash" role="status" aria-label="Opening FloodSabi">
+      <img src="/icons/icon-192.png" alt="" width="96" height="96" />
+      <strong>FloodSabi</strong>
+      <span>Flood and heat risk for your community</span>
+      <i className="splash-bar" aria-hidden="true" />
+      <small>In an emergency, call 112.</small>
+    </div>
   );
 }
 
@@ -49,6 +53,7 @@ function Main() {
   const [toast, setToast] = useState('');
   const [install, setInstall] = useState(null);
   const [climate, setClimate] = useState(() => store.get('climate'));
+  const [welcome, setWelcome] = useState(shouldWelcome);
   const view = useRef(null);
   const job = useRef(0);
   const placeRef = useRef(place);
@@ -168,7 +173,9 @@ function Main() {
     view.current?.focus({ preventScroll: true });
   };
 
+  const chooseLang = (next) => { setLang(next); store.set('lang', next); };
   const app = {
+    setLang: chooseLang,
     t, lang, place, choose, locate, locating, whereError, ...data, result, heat, climate, openTab, reports, setToast,
     reload: () => load(placeRef.current),
     openPicker: () => setPicking(true),
@@ -184,7 +191,7 @@ function Main() {
     <AppContext.Provider value={app}>
       <header className="top">
         <span className="brand">FloodSabi</span>
-        <select aria-label="Language" value={lang} onChange={(e) => { setLang(e.target.value); store.set('lang', e.target.value); }}>
+        <select aria-label="Language" value={lang} onChange={(e) => chooseLang(e.target.value)}>
           {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </header>
@@ -198,6 +205,7 @@ function Main() {
         ))}
       </nav>
       {picking && <Picker onClose={() => setPicking(false)} />}
+      {welcome && <Welcome onDone={() => setWelcome(false)} />}
       <div className={`toast ${toast ? 'on' : ''}`} role="status" aria-live="polite">{toast}</div>
     </AppContext.Provider>
   );
