@@ -49,12 +49,12 @@ test('El Niño and La Niña follow NOAA limits', () => {
   assert.deepEqual(seasonMonths('DJF'), [11, 1]);
 });
 
-test('every heat and El Niño word exists in all three languages', () => {
+test('every heat and El Niño word exists in all five languages', () => {
   const keys = ['heatTitle', 'heatOk', 'heatCaution', 'heatDanger', 'heatExtreme', 'heatUnknown',
     'heatOkText', 'heatCautionText', 'heatDangerText', 'heatExtremeText', 'heatUnknownText',
     'heatList', 'heatNote', 'heatSafe', 'elnino', 'elninoStrong', 'lanina', 'laninaStrong', 'neutral',
     'elninoText', 'laninaText', 'neutralText', 'ensoNote'];
-  for (const lang of ['en', 'pcm', 'ha']) {
+  for (const lang of ['en', 'pcm', 'ha', 'yo', 'ig']) {
     for (const k of keys) assert.ok(STRINGS[lang][k], `${lang} is missing ${k}`);
   }
   assert.notEqual(STRINGS.ha.heatTitle, STRINGS.en.heatTitle);

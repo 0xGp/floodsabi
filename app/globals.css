@@ -88,7 +88,7 @@ textarea { min-height: 170px; resize: vertical; }
 .todo { padding-left: 1.2rem; display: grid; gap: 8px; } .todo li::marker { color: var(--river-dark); font-weight: 800; }
 .foot { padding: 26px 16px; color: var(--soft); font-size: .9rem; display: grid; gap: 6px; }
 
-.tabs { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sheet); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--sheet); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { min-height: 68px; padding: 6px 2px; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: .8rem; font-weight: 650; color: var(--soft); border-top: 4px solid transparent; }
 .tabs button[aria-current] { color: var(--deep); border-top-color: var(--deep); font-weight: 800; }
 .tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

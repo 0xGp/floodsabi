@@ -6,7 +6,7 @@ const place = { name: 'Lokoja' };
 const severe = { level: 'severe', startDay: { date: '2026-09-18' }, peakDay: { date: '2026-09-20' } };
 
 test('every language has every text', () => {
-  for (const lang of ['pcm', 'ha']) {
+  for (const lang of ['pcm', 'ha', 'yo', 'ig']) {
     for (const [key, value] of Object.entries(STRINGS.en)) {
       assert.ok(STRINGS[lang][key], `${lang}.${key}`);
       if (Array.isArray(value)) assert.equal(STRINGS[lang][key].length, value.length, `${lang}.${key}`);
@@ -29,4 +29,12 @@ test('replay messages start with a practice label', () => {
 
 test('a low risk message does not shout FLOOD', () => {
   assert.ok(!alertMessage({ place, result: { level: 'low', startDay: null }, lang: 'en' }).includes('FLOOD'));
+});
+
+test('the Report screen is really translated into Hausa, Yoruba and Igbo', () => {
+  const keys = ['repTitle', 'repText', 'reportTitle', 'dry', 'ankle', 'knee', 'waist', 'above', 'repPlace', 'repState',
+    'repWhere', 'repSend', 'repSent', 'repQueued', 'recentTitle', 'recentNote', 'offMap', 'tabReport'];
+  for (const lang of ['ha', 'yo', 'ig']) {
+    for (const k of keys) assert.notEqual(STRINGS[lang][k], STRINGS.en[k], `${lang}.${k} is still English`);
+  }
 });

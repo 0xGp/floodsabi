@@ -1,12 +1,12 @@
 # FloodSabi
 
-**Flood risk, flood reports and warnings for every community in Nigeria, including people with basic phones.**
+**Flood risk, flood reports and heat advice for every community in Nigeria, in English, Pidgin, Hausa, Yoruba and Igbo.**
 
 Built with Next.js for Zura Hack: Beta Edition, December 2026. Track: **Social impact**.
 
 ## The problem
 
-Flood forecasts exist, but mostly on dashboards that need data, a smartphone and good English. People nearest the water often have none of these, and what they see on the ground rarely reaches anyone else. FloodSabi turns one connected person, such as a youth leader, teacher or trader, into the warning system for everyone around them.
+Flood forecasts exist, but mostly on dashboards that need data, a smartphone and good English. People nearest the water often have none of these, and what they see on the ground rarely reaches anyone else. FloodSabi gives anyone with a phone the forecast in their own language, and lets any village report a flood that everyone else can see.
 
 ## What it does
 
@@ -14,7 +14,7 @@ Flood forecasts exist, but mostly on dashboards that need data, a smartphone and
 - **Risk:** Low, Watch, Warning or Severe for the next 7 days, drawn as a river gauge.
 - **Report a flood from anywhere:** type any town or village, even one that is not on the map. Everyone using the app sees it. With no network, the report waits on the phone and is sent later.
 - **Map:** a globe that turns to Nigeria, with forecasts for riverside communities and blue drops for resident reports.
-- **Warn:** a ready message for SMS, WhatsApp or reading aloud, in English, Pidgin or Hausa.
+- **Five languages:** English, Pidgin, Hausa, Yoruba and Igbo, including the report form.
 - **Heat:** the hottest "feels like" temperature in the next 7 days, a heat level and what to do, plus whether El Niño or La Niña is happening now.
 - **Safety:** what to do in floods and very hot weather, and one-tap calls to 112 and NEMA.
 - **Replay:** watch a river rise in its highest recorded flood, clearly marked as practice.
@@ -97,7 +97,7 @@ Never put a token in the code.
 | Folder | What is there |
 |---|---|
 | `app/` | Page, styles, app manifest and the reports API |
-| `components/` | The five screens and shared parts |
+| `components/` | The four screens and shared parts |
 | `lib/` | Flood rules, data calls, words in three languages, map drawing, report rules |
 | `public/` | Offline worker, icons, map outlines and town names |
 | `scripts/`, `tests/` | Automatic jobs and checks |
@@ -123,6 +123,6 @@ Open-Meteo is free for non-commercial use, within its request limits.
 - It shows river **flow**, not water depth at a house, on a grid about 5 km wide.
 - It does not see blocked drains, small streams, dam releases or dam failures. Resident reports help fill that gap.
 - Anyone can send a report, so some may be wrong.
-- Pidgin and Hausa text must be checked by fluent speakers before real use.
+- Pidgin, Hausa, Yoruba and Igbo text must be checked by fluent speakers before real use.
 
 AI tools were used to help build this project.

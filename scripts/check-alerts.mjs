@@ -26,6 +26,6 @@ for (const place of COMMUNITIES) {
     const result = assess(days, base, { today: todayInNigeria() });
     console.log(`${place.name}: ${result.level}`);
     if (result.level === 'unknown') process.exitCode = 1; // a failed run emails the owner
-    else if (result.level !== 'low') await send(['en', 'pcm', 'ha'].map((lang) => alertMessage({ place, result, lang })).join('\n\n'));
+    else if (result.level !== 'low') await send(['en', 'pcm', 'ha', 'yo', 'ig'].map((lang) => alertMessage({ place, result, lang })).join('\n\n'));
   } catch (e) { console.error(`${place.name}: ${e.message}`); process.exitCode = 1; }
 }

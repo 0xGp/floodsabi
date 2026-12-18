@@ -13,7 +13,6 @@ import useReports from './useReports';
 import Picker from './Picker';
 import RiskScreen from './RiskScreen';
 import MapScreen from './MapScreen';
-import WarnScreen from './WarnScreen';
 import ReportScreen from './ReportScreen';
 import SafetyScreen from './SafetyScreen';
 
@@ -21,7 +20,6 @@ const TABS = [
   ['now', 'tabNow', RiskScreen, 'M3 17c3-3 6 3 9 0s6 3 9 0M3 21c3-3 6 3 9 0s6 3 9 0M12 3v9M8 6h4M8 9h4'],
   ['map', 'tabMap', MapScreen, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
   ['report', 'tabReport', ReportScreen, 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM12 11v6M9 14h6'],
-  ['warn', 'tabWarn', WarnScreen, 'M4 10v4h3l7 5V5L7 10zM18 9a4 4 0 0 1 0 6'],
   ['safe', 'tabSafe', SafetyScreen, 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4'],
 ];
 
