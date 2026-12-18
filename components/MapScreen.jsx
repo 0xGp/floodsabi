@@ -7,8 +7,11 @@ import { createMap } from '@/lib/map';
 import { loadPlaces, placeAt, places, townPlace } from '@/lib/places';
 import { readyBaseline } from '@/lib/records';
 import { LEVELS, assess, distanceKm, todayInNigeria } from '@/lib/risk';
+import { formatDay } from '@/lib/i18n';
 import { store } from '@/lib/store';
+import { heatColor, heatNear } from '@/lib/heat';
 import { Busy, Foot, LevelTag, ago, errorKey, useApp } from './ui';
+import useHeatMap from './useHeatMap';
 
 const SOURCES = [
   ['srcRiver', 'Open-Meteo Flood API (GloFAS)', 'https://open-meteo.com/en/docs/flood-api'],
@@ -18,9 +21,15 @@ const SOURCES = [
   ['srcTowns', 'GeoNames', 'https://www.geonames.org'],
 ];
 const recordYear = (base) => base.replay.dates[base.replay.peak].slice(0, 4);
+// Heat levels borrow the flood marker shapes, so they read without colour too.
+const HEAT_AS_FLOOD = { heatOk: 'low', heatCaution: 'watch', heatDanger: 'warning', heatExtreme: 'severe' };
+const deg = (v) => `${Math.round(v)}°C`;
 
 export default function MapScreen() {
-  const { t, place, openPicker, reports, mapFocus } = useApp();
+  const { t, place, openPicker, reports, mapFocus, climate } = useApp();
+  const [layer, setLayerState] = useState(() => (mapFocus ? 'flood' : store.get('mapLayer') ?? 'flood'));
+  const setLayer = (next) => { setLayerState(next); store.set('mapLayer', next); };
+  const heatMap = useHeatMap(layer === 'heat');
   const [loaded, setLoaded] = useState(Boolean(places.geo));
   const [error, setError] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -65,7 +74,21 @@ export default function MapScreen() {
     return () => { clearTimeout(fly); m.destroy(); };
   }, [loaded, mapFocus]);
 
+  const today = todayInNigeria();
+  const heatPoints = useMemo(() => (heatMap.data?.points ?? []).map(([lat, lon, feels]) => {
+    const peak = Math.max(...feels.filter((v, i) => typeof v === 'number' && heatMap.data.dates[i] >= today).slice(0, 7));
+    return { lat, lon, feels: peak, color: heatColor(peak) };
+  }).filter((p) => p.color).sort((a, b) => a.feels - b.feels), [heatMap.data, today]);
+  const heatFor = useCallback((p) => heatNear(heatMap.data, p, { today }), [heatMap.data, today]);
+
   const markers = useMemo(() => {
+    if (layer === 'heat') {
+      return list.map((p) => {
+        const h = heatFor(p);
+        const level = HEAT_AS_FLOOD[h?.level] ?? 'unknown';
+        return { ...p, level, rank: LEVELS.indexOf(level), label: h?.peakDay ? `${p.name} ${Math.round(h.peakDay.feels)}°` : p.name };
+      });
+    }
     const towns = list.flatMap((p) => {
       const d = levels[p.id];
       if (mode === 'past') return d?.base.reliable ? [{ ...p, level: 'past', label: `${p.name} ${recordYear(d.base)}` }] : [];
@@ -75,11 +98,11 @@ export default function MapScreen() {
     const wet = mode === 'past' ? [] : reports.list.filter((r) => r.lat !== null && r.level !== 'dry')
       .map((r) => ({ id: `report:${r.id}`, lat: r.lat, lon: r.lon, level: 'report', rank: 9, label: '' }));
     return [...towns, ...wet];
-  }, [levels, list, mode, reports.list]);
+  }, [levels, list, mode, reports.list, layer, heatFor]);
 
   useEffect(() => {
-    map.current?.update({ markers, state, spot: chosen.spot ?? null, selected: chosen.report ? `report:${chosen.report}` : chosen.place });
-  }, [markers, state, chosen, loaded, mapFocus]);
+    map.current?.update({ markers, heat: layer === 'heat' ? heatPoints : [], state, spot: chosen.spot ?? null, selected: chosen.report ? `report:${chosen.report}` : chosen.place });
+  }, [markers, heatPoints, layer, state, chosen, loaded, mapFocus]);
 
   if (!loaded) {
     return error ? (
@@ -90,8 +113,9 @@ export default function MapScreen() {
   const known = list.filter((p) => !state || p.state === state);
   // With a state chosen, add its biggest towns so every state has places to check.
   const extra = state ? places.towns.filter((x) => x[1] === state).map(townPlace).filter((p) => !known.some((k) => distanceKm(k, p) < 4)).slice(0, 12) : [];
-  const tag = (id) => {
-    const d = levels[id];
+  const tag = (p) => {
+    if (layer === 'heat') return <HeatTag heat={heatFor(p)} />;
+    const d = levels[p.id];
     if (mode === 'past') return <span className="tag">{d?.base.reliable ? recordYear(d.base) : t('notChecked')}</span>;
     const level = d ? d.result?.level ?? 'unknown' : null;
     return <LevelTag level={level} text={t(level ?? 'notChecked')} />;
@@ -104,9 +128,14 @@ export default function MapScreen() {
 
   return (
     <>
-      <div className="seg">
-        {[['today', 'mapToday'], ['past', 'mapPast']].map(([id, key]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{t(key)}</button>)}
+      <div className="seg layer" role="group" aria-label={t('mapLayer')}>
+        {[['flood', 'layerFlood'], ['heat', 'layerHeat']].map(([id, key]) => <button key={id} aria-pressed={layer === id} onClick={() => setLayer(id)}>{t(key)}</button>)}
       </div>
+      {layer === 'flood' && (
+        <div className="seg">
+          {[['today', 'mapToday'], ['past', 'mapPast']].map(([id, key]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{t(key)}</button>)}
+        </div>
+      )}
       <div className="mapbox">
         <canvas ref={canvas} className="globe" role="img" aria-label={t('mapTitle')} />
         <div className="mapctl">
@@ -119,10 +148,11 @@ export default function MapScreen() {
         </div>
       </div>
       <section className="tight" aria-live="polite">
-        <Card chosen={chosen} list={list} tag={tag} past={mode === 'past'} />
-        {mode === 'today' && <p className="key"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1c5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 3-8 8-15z" /></svg>{t('resident')}</p>}
-        {checking && <p className="muted" role="status">{t('mapLoading')}</p>}
-        {error && <p className="notice flat">{t(error)}</p>}
+        <Card chosen={chosen} list={list} tag={tag} past={mode === 'past'} heatFor={layer === 'heat' ? heatFor : null} />
+        {layer === 'heat' && <HeatKey heatMap={heatMap} climate={climate} />}
+        {layer === 'flood' && mode === 'today' && <p className="key"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1c5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 3-8 8-15z" /></svg>{t('resident')}</p>}
+        {layer === 'flood' && checking && <p className="muted" role="status">{t('mapLoading')}</p>}
+        {layer === 'flood' && error && <p className="notice flat">{t(error)}</p>}
       </section>
       <section>
         <label>{t('goState')}
@@ -141,7 +171,7 @@ export default function MapScreen() {
         <h2>{state || t('allPlaces')}</h2>
         <ul className="week places">
           {[...known, ...extra].map((p) => (
-            <li key={p.id}><button onClick={() => show(p, extra.includes(p))}><span>{p.name}<small>{p.state}</small></span>{tag(p.id)}</button></li>
+            <li key={p.id}><button onClick={() => show(p, extra.includes(p))}><span>{p.name}<small>{p.state}</small></span>{tag(p)}</button></li>
           ))}
         </ul>
       </section>
@@ -156,11 +186,25 @@ export default function MapScreen() {
   );
 }
 
-function Card({ chosen: c, list: all, tag: tagFor, past }) {
-  const { t, choose, reports } = useApp();
+function Card({ chosen: c, list: all, tag: tagFor, past, heatFor }) {
+  const { t, lang, choose, reports } = useApp();
   const report = c.report && reports.list.find((r) => r.id === c.report);
   const town = c.place && all.find((p) => p.id === c.place);
   const spot = c.spot && placeAt(c.spot.lat, c.spot.lon, t);
+  if (heatFor && (town || spot)) {
+    const where = town ?? spot;
+    const h = heatFor(where);
+    return (
+      <div className="card">
+        <div>
+          <strong>{where.name}</strong><div className="muted">{where.state}</div>
+          <HeatTag heat={h} />
+          {h?.peakDay && <div className="muted">{t('heatPeak')} {deg(h.peakDay.feels)} {t('heatOn')} {formatDay(h.peakDay.date, lang)}</div>}
+        </div>
+        <button className="btn main small" onClick={() => choose(where)}>{t('heatTips')}</button>
+      </div>
+    );
+  }
   if (report) {
     return (
       <div className="card"><div>
@@ -173,7 +217,7 @@ function Card({ chosen: c, list: all, tag: tagFor, past }) {
   if (town) {
     return (
       <div className="card">
-        <div><strong>{town.name}</strong><div className="muted">{town.state}</div>{past && <div className="muted">{t('worstYear')}</div>}{tagFor(town.id)}</div>
+        <div><strong>{town.name}</strong><div className="muted">{town.state}</div>{past && <div className="muted">{t('worstYear')}</div>}{tagFor(town)}</div>
         <button className="btn main small" onClick={() => choose(town)}>{t('open')}</button>
       </div>
     );
@@ -187,4 +231,37 @@ function Card({ chosen: c, list: all, tag: tagFor, past }) {
     );
   }
   return <p className="muted">{t('mapHint')}</p>;
+}
+
+function HeatTag({ heat }) {
+  const { t } = useApp();
+  if (!heat) return <span className="tag"><i className="dot lx" aria-hidden="true" />{t('heatUnknown')}</span>;
+  return (
+    <span className="tag">
+      <i className={`dot l${heat.level === 'heatUnknown' ? 'x' : heat.index}`} aria-hidden="true" />
+      {t(heat.level)}{heat.peakDay && ` · ${deg(heat.peakDay.feels)}`}
+    </span>
+  );
+}
+
+// Colour key, El Niño and how fresh the heat map is.
+function HeatKey({ heatMap, climate }) {
+  const { t } = useApp();
+  const { data, error, loading, reload } = heatMap;
+  return (
+    <div className="heatkey">
+      <div className="heatbar" aria-hidden="true" />
+      <div className="heatticks" aria-hidden="true"><span>24°</span><span>32°</span><span>41°</span><span>54°C</span></div>
+      <p className="heatlabels"><span>{t('heatOk')}</span><span>{t('heatCaution')}</span><span>{t('heatDanger')}</span><span>{t('heatExtreme')}</span></p>
+      <p className="muted">{t('heatMapNote')}</p>
+      {data && <p className="muted">{t('updated')} {ago(data.fetchedAt, t)}</p>}
+      {loading && <p className="muted" role="status">{t('mapLoading')}</p>}
+      {error && (
+        <p className="notice flat">{t(error)} {!data && <button className="btn small" onClick={reload}>{t('tryAgain')}</button>}</p>
+      )}
+      {climate?.phase && (
+        <p><strong>{t('ensoTitle')}: {t(climate.phase)}</strong> ({climate.anomaly > 0 ? '+' : ''}{climate.anomaly.toFixed(1)}°C). {t(`${climate.phase.replace('Strong', '')}Text`)} {t('ensoNote')}</p>
+      )}
+    </div>
+  );
 }

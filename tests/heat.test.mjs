@@ -59,3 +59,29 @@ test('every heat and El Niño word exists in all five languages', () => {
   }
   assert.notEqual(STRINGS.ha.heatTitle, STRINGS.en.heatTitle);
 });
+
+test('heat map colours get redder as heat rises, and missing data has no colour', async () => {
+  const { heatColor } = await import('../lib/heat.js');
+  const red = (c) => Number(c.match(/\d+/g)[0]) - Number(c.match(/\d+/g)[1]);
+  assert.ok(red(heatColor(45)) > red(heatColor(35)));
+  assert.ok(red(heatColor(35)) > red(heatColor(26)));
+  assert.equal(heatColor(54), 'rgb(127,0,0)');
+  assert.equal(heatColor(null), null);
+});
+
+test('a place takes the heat of the nearest point, but only if it is close', async () => {
+  const { heatNear } = await import('../lib/heat.js');
+  const dates = ['2026-03-01', '2026-03-02', '2026-03-03'];
+  const map = { dates, points: [[9.25, 7.75, [30, 42, 33], [28, 38, 31]], [12.25, 13.75, [25, 25, 25], [24, 24, 24]]] };
+  const h = heatNear(map, { lat: 9.1, lon: 7.5 });
+  assert.equal(h.level, 'heatDanger');
+  assert.equal(h.peakDay.date, '2026-03-02');
+  assert.equal(heatNear(map, { lat: 4.5, lon: 3.0 }), null);
+  assert.equal(heatNear(null, { lat: 9, lon: 7 }), null);
+});
+
+test('every heat map point is inside or at the edge of Nigeria', async () => {
+  const { HEAT_GRID } = await import('../lib/heat-grid.js');
+  assert.ok(HEAT_GRID.length > 60);
+  for (const [lat, lon] of HEAT_GRID) assert.ok(lat > 4 && lat < 14.2 && lon > 2.5 && lon < 15, `${lat},${lon}`);
+});

@@ -14,6 +14,7 @@ Flood forecasts exist, but mostly on dashboards that need data, a smartphone and
 - **Risk:** Low, Watch, Warning or Severe for the next 7 days, drawn as a river gauge.
 - **Report a flood from anywhere:** type any town or village, even one that is not on the map. Everyone using the app sees it. With no network, the report waits on the phone and is sent later.
 - **Map:** a globe that turns to Nigeria, with forecasts for riverside communities and blue drops for resident reports.
+- **Heat map:** switch the Map from Flood to Heat to see heat across Nigeria. Red shows where severe heat is forecast. Tap any place for its heat level, the El Niño status and what to do. It still opens offline with the last saved copy.
 - **Five languages:** English, Pidgin, Hausa, Yoruba and Igbo, including the report form.
 - **Heat:** the hottest "feels like" temperature in the next 7 days, a heat level and what to do, plus whether El Niño or La Niña is happening now.
 - **Safety:** what to do in floods and very hot weather, and one-tap calls to 112 and NEMA.
@@ -45,6 +46,8 @@ The rain forecast request also returns the daily "feels like" temperature (air t
 | Extreme heat | 54°C |
 
 These are our own starting values, based on the US National Weather Service heat index bands, not a Nigerian standard. Missing data shows "Cannot tell". Heat never changes the flood level. Advice is shown from Caution up.
+
+**The heat map** uses about 86 points across Nigeria, about 100 km apart (`lib/heat-grid.js`). `GET /api/heatmap` asks Open-Meteo for all of them in one request and shares the answer for 3 hours, so many users do not use up the free limit. A place takes the heat of the nearest point within 110 km; "Check this spot" gives the exact forecast for that place.
 
 **El Niño and La Niña** come from NOAA's Oceanic Niño Index. `GET /api/climate` reads it on the server, because NOAA's site cannot be read from a browser, and shares the answer for a day. +0.5 or more is El Niño, -0.5 or less is La Niña, and 1.5 or more either way is strong. The app says this is a world-wide pattern, not a forecast for the town.
 
